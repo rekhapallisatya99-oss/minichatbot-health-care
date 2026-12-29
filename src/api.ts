@@ -49,6 +49,27 @@ function extractSafeHtmlTitle(html: string): string | null {
   return match?.[1]?.trim() || null;
 }
 
+function errorMessageFromPayload(payload: unknown, fallback: string): string {
+  if (typeof payload === 'string') {
+    const trimmed = payload.trim();
+    return trimmed || fallback;
+  }
+  if (payload && typeof payload === 'object') {
+    const record = payload as Record<string, unknown>;
+    for (const key of ['message', 'reason', 'detail', 'error']) {
+      const value = record[key];
+      if (typeof value === 'string' && value.trim()) {
+        return value.trim();
+      }
+      if (value && typeof value === 'object') {
+        const nested = errorMessageFromPayload(value, '');
+        if (nested) return nested;
+      }
+    }
+  }
+  return fallback;
+}
+
 async function parseJson<T>(res: Response, endpoint: string): Promise<T> {
   const contentType = (res.headers.get('content-type') || '').toLowerCase();
   const rawText = await res.text();
@@ -98,7 +119,7 @@ async function parseJson<T>(res: Response, endpoint: string): Promise<T> {
 
   if (!res.ok) {
     const errObj = payload as {
-      error?: string;
+      error?: unknown;
       errors?: Array<{ fileName?: string; reason?: string }>;
     } | null;
     const detailedList = Array.isArray(errObj?.errors)
@@ -108,7 +129,10 @@ async function parseJson<T>(res: Response, endpoint: string): Promise<T> {
           .join(' ')
       : '';
     throw new ApiResponseError(
-      errObj?.error || detailedList || `Request failed with status ${res.status}.`,
+      errorMessageFromPayload(
+        errObj?.error,
+        detailedList || `Request failed with status ${res.status}.`
+      ),
       res.status,
       endpoint
     );

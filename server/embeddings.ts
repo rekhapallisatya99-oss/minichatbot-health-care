@@ -1,4 +1,4 @@
-import { getGeminiClient, RAG_CONFIG } from './config.ts';
+import { errorMessageFromUnknown, getGeminiClient, RAG_CONFIG } from './config.ts';
 
 async function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -35,7 +35,7 @@ async function embedBatch(texts: string[]): Promise<number[][]> {
       });
     } catch (err) {
       lastErr = err;
-      const msg = err instanceof Error ? err.message.toLowerCase() : '';
+      const msg = errorMessageFromUnknown(err, '').toLowerCase();
       const retryable =
         msg.includes('429') ||
         msg.includes('503') ||
@@ -49,7 +49,9 @@ async function embedBatch(texts: string[]): Promise<number[][]> {
     }
   }
 
-  throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
+  throw lastErr instanceof Error
+    ? lastErr
+    : new Error(errorMessageFromUnknown(lastErr, 'The embedding service failed unexpectedly.'));
 }
 
 export async function generateEmbeddings(texts: string[]): Promise<number[][]> {

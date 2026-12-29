@@ -7,6 +7,7 @@ import multer from 'multer';
 import { createServer as createViteServer } from 'vite';
 import {
   ensureDirectories,
+  errorMessageFromUnknown,
   formatGeminiError,
   RAG_CONFIG,
   resolveSafePdfPath,
@@ -303,7 +304,7 @@ app.post('/api/documents/upload/init', (req: Request, res: Response) => {
       chunkSize: RAG_CONFIG.uploadChunkBytes,
     });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Unable to start upload session.';
+    const msg = errorMessageFromUnknown(err, 'Unable to start upload session.');
     res.status(500).json({ error: msg });
   }
 });
@@ -383,7 +384,7 @@ app.post('/api/documents/upload', (req: Request, res: Response) => {
 
   upload.array('files', RAG_CONFIG.maxFilesPerRequest)(req, res, async (uploadErr: unknown) => {
     if (uploadErr) {
-      const msg = uploadErr instanceof Error ? uploadErr.message : 'File upload failed.';
+      const msg = errorMessageFromUnknown(uploadErr, 'File upload failed.');
       res.status(400).json({ error: msg });
       return;
     }
@@ -642,7 +643,7 @@ app.use('/api', (err: unknown, _req: Request, res: Response, _next: NextFunction
     res.status(413).json({ error: 'Upload chunk exceeded server limit.' });
     return;
   }
-  const msg = err instanceof Error ? err.message : 'Unexpected API error.';
+  const msg = errorMessageFromUnknown(err, 'Unexpected API error.');
   res.status(500).json({ error: msg });
 });
 

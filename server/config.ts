@@ -67,8 +67,37 @@ export function getGeminiClient(): GoogleGenAI {
   return cachedAiClient;
 }
 
+export function errorMessageFromUnknown(err: unknown, fallback = 'An unexpected server error occurred.'): string {
+  if (err instanceof Error) {
+    return err.message.trim() || fallback;
+  }
+  if (typeof err === 'string') {
+    return err.trim() || fallback;
+  }
+  if (err && typeof err === 'object') {
+    const record = err as Record<string, unknown>;
+    for (const key of ['message', 'reason', 'detail', 'error', 'statusText']) {
+      const value = record[key];
+      if (typeof value === 'string' && value.trim()) {
+        return value.trim();
+      }
+      if (value && typeof value === 'object') {
+        const nested = errorMessageFromUnknown(value, '');
+        if (nested) return nested;
+      }
+    }
+    try {
+      const json = JSON.stringify(record);
+      if (json && json !== '{}') return json;
+    } catch {
+      // Fall through to the generic fallback.
+    }
+  }
+  return fallback;
+}
+
 export function formatGeminiError(err: unknown): { status: number; message: string } {
-  const raw = err instanceof Error ? err.message : String(err);
+  const raw = errorMessageFromUnknown(err);
   const lower = raw.toLowerCase();
 
   if (lower.includes('api_key_invalid') || lower.includes('permission_denied') || lower.includes('403')) {
@@ -83,7 +112,10 @@ export function formatGeminiError(err: unknown): { status: number; message: stri
       message: 'API rate limit or quota reached. Please wait a moment and try again.',
     };
   }
-  if (lower.includes('gemini_api_key is not configured')) {
+  if (
+    lower.includes('gemini_api_key is not configured') ||
+    lower.includes('gemini api key is not configured')
+  ) {
     return {
       status: 503,
       message: raw,

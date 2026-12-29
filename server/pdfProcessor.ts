@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { extractText } from 'unpdf';
 import { cleanExtractedText, type PageText } from './chunking.ts';
+import { errorMessageFromUnknown } from './config.ts';
 
 export interface ProcessedPdf {
   pageCount: number;
@@ -41,7 +42,7 @@ export async function extractPdfPages(buffer: Buffer, fileName: string): Promise
     );
     result = await extractText(bytes, { mergePages: false });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
+    const msg = errorMessageFromUnknown(err, '');
     if (msg.toLowerCase().includes('password') || msg.toLowerCase().includes('encrypt')) {
       throw new Error(`"${fileName}" is password-protected or encrypted. Please upload an unlocked PDF.`);
     }
