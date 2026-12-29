@@ -105,6 +105,20 @@ async function parseJson<T>(res: Response, endpoint: string): Promise<T> {
     });
   }
 
+  if (
+    !res.ok &&
+    res.status === 404 &&
+    trimmed.toLowerCase().includes('not_found') &&
+    trimmed.toLowerCase().includes('the page could not be found')
+  ) {
+    throw new ApiResponseError(
+      `The MediBot backend is not deployed at ${endpoint}. Deploy the Render service and use its URL to upload PDFs.`,
+      res.status,
+      endpoint,
+      { isNonJson: true }
+    );
+  }
+
   let payload: unknown;
   try {
     payload = JSON.parse(rawText);
