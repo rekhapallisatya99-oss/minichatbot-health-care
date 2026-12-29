@@ -1,0 +1,6 @@
+{
+  "name": "MediBot",
+  "description": "RAG-based healthcare information assistant grounded strictly in uploaded medical PDF documents with page-level source citations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
